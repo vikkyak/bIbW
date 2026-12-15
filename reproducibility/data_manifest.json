@@ -1,0 +1,51 @@
+[
+  {
+    "file": "PBMC33K_CD97A.RData",
+    "member": "NormWithPLS/NewCor/StateofArt/PBMC33K_CD97A.RData",
+    "bytes": 6030962,
+    "sha256": "287899237c48311b4585c4e342770159844d771ced7002346d7073be6b8661b8",
+    "required": true
+  },
+  {
+    "file": "MolinerTop1000genes.RData",
+    "member": "NormWithPLS/NewCor/StateofArt/MolinerTop1000genes.RData",
+    "bytes": 953487,
+    "sha256": "88a83058b843e59371c66c39ae7945a1ac37d9d7bf42c6824ae1920f680ed9d4",
+    "required": true
+  },
+  {
+    "file": "GSE29087_L139_expression_tab.txt",
+    "member": "NormWithPLS/NewCor/StateofArt/GSE29087_L139_expression_tab.txt",
+    "bytes": 5499150,
+    "sha256": "20c7a3aa18a1d12d5b98df54eead9ba12030126d6c4f21c69567ba7400bb5cf2",
+    "required": true
+  },
+  {
+    "file": "balancedzeisel.RData",
+    "member": "NormWithPLS/NewCor/StateofArt/balancedzeisel.RData",
+    "bytes": 211295774,
+    "sha256": "3a3d3796cd6a387dfb76d835867232ef7115ecbae6d3a2d312507f497cc68dec",
+    "required": false
+  },
+  {
+    "file": "unbalancedzeisel.RData",
+    "member": "NormWithPLS/NewCor/StateofArt/unbalancedzeisel.RData",
+    "bytes": 171093279,
+    "sha256": "501196c9f37f0d19f4e341eaa5f7a5b38464bf2d9731aaa63626a3708b6aad36",
+    "required": false
+  },
+  {
+    "file": "zeisel.RData",
+    "member": "NormWithPLS/NewCor/StateofArt/zeisel.RData",
+    "bytes": 16823807,
+    "sha256": "a253d03d7808ab6a8b681e08b880e78d214bb8930a14491cd038f6bd38627973",
+    "required": false
+  },
+  {
+    "file": "expression_mRNA_17-Aug-2014.txt",
+    "member": "NormWithPLS/NewCor/StateofArt/expression_mRNA_17-Aug-2014.txt",
+    "bytes": 121129258,
+    "sha256": "57531a8c98d0fadccf3b694ec010f9ff4ccf1214292a6bf7ca619d023be99782",
+    "required": false
+  }
+]

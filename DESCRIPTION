@@ -1,14 +1,14 @@
 Package: bIbW
 Type: Package
-Title: Within and Between Samples Normalization of Single Cell RNA-seq Data
-Version: 1.0
-Date: 2024-05-23
-Author: Vikas Singh, Sunjae Lee 
+Title: PLS-Based Normalization of Single-Cell RNA-seq Data
+Version: 1.0.1.9000
+Author: Vikas Singh, Sunjae Lee
 Maintainer: Vikas Singh <vikkysingh07@gmail.com>
-Description: Normalization of RNA-seq Data with Adaptive Fuzzy Weight.
+Description: Within- and between-group normalization using midquantile confidence
+    bounds, partial least squares and adaptive Gaussian fuzzy weighting.
 License: GPL (>= 2)
-Imports: Rcpp (>= 1.0.11)
-LinkingTo: Rcpp
 Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
+Imports: Rcpp (>= 1.0.11), Matrix, BiocParallel, dynutils, mixOmics,
+    Qtools, KernSmooth, methods, stats, utils
+LinkingTo: Rcpp
+NeedsCompilation: yes

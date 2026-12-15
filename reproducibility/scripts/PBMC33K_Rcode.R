@@ -1,0 +1,234 @@
+
+
+rm(list=ls())
+
+
+library(umap)
+library(scales)
+#library(quantreg)
+# library(SCnorm)
+library(SCnorm)
+library(scran)
+library(sctransform)
+# library(scKWARN)
+library(scKWARN)
+library(MAST)
+source("reproducibility/scripts/NormalizationMethods_1.R")
+library(bIbW)
+library(Matrix)
+library(mixOmics)
+
+#save(used_data_1, file="../PBMC33K_CD97A.RData")
+
+load("reproducibility/data/PBMC33K_CD97A.RData")
+
+
+G_1 <- nrow(used_data_1)
+N_1 <- ncol(used_data_1)
+
+  iter <- 8
+  set.seed(8205 + iter)
+
+  
+  chosen_genes_index <- 1:G_1
+  used_data <- used_data_1[chosen_genes_index, sample(N_1, 1000)]
+  used_data <- cbind(used_data, used_data[,sample(1000, 1000)])
+  colnames(used_data) <- paste0("Cell",1:ncol(used_data))
+
+  ## First QC
+  use_genes <- rowSums(used_data > 0) >= 10
+  id_use_genes <- as.vector(which(use_genes==TRUE))
+  used_data <- used_data[use_genes, ]
+
+  
+  ## Explicit configuration; defaults reproduce the active archived settings.
+  n1 <- 1000; n2 <- as.integer(Sys.getenv("BIBW_PBMC_N2", "1000"))
+  de_fraction <- as.numeric(Sys.getenv("BIBW_PBMC_DE", "0.25"))
+  stopifnot(n2 %in% c(400L, 1000L), is.finite(de_fraction), de_fraction > 0, de_fraction < 1)
+  n <- n1+n2
+  group1 <- 1:n1
+  group2 <- (n1+1):n
+  
+  ## unbalanced
+  # n1 <- 1000; n2 <- 400
+  # n <- n1 + n2
+  # group1 <- 1:n1
+  # group2 <- (n1+1):n
+
+  G <- nrow(used_data)
+
+  data1 <- used_data[, group1]
+  data2 <- used_data[, group2]
+
+  DEg <- sample(1:G, de_fraction*G)
+  TG <- length(DEg)
+  G1 <- round(TG/2); G2 <- TG - G1
+  data1[DEg[1:G1], ] <- data1[DEg[1:G1], ] * sample(seq(1.25,30,0.25), G1, replace = T)
+  data2[DEg[(G1+1):TG], ] <- data2[DEg[(G1+1):TG], ] * sample(seq(1.25,5,0.25), G2, replace = T)
+
+  test_data <- cbind(data1, data2)
+  test_data <- round(test_data)
+
+  ### delete some genes
+  c1 <- c(rep(TRUE, n1),  rep(FALSE, n2))
+  c2 <- c(rep(FALSE, n1),  rep(TRUE, n2))
+  # balnaced 
+  # use_genes <- rowSums(test_data > 0) >= 10
+  # unbalnaced
+  use_genes <- rowSums(test_data > 0) >= 10
+  id_use_genes <- as.vector(which(use_genes==TRUE))
+  test_data <- test_data[use_genes, ]
+  no_genes <- sum(use_genes)
+
+  true_data <- cbind(data1, data2)
+  true_data <- true_data[use_genes, ]
+  true_fc <- AfterFC(dat0 = true_data, true_data, n1, n2)
+
+  true_deg <- which(id_use_genes %in% DEg) # true DEg location after deleting poor-expressed genes
+
+  # aa0 <- naiveN(as.matrix(test_data), conditions = rep(1,n))
+  # aa1 <- LocASN(as.matrix(test_data), conditions = rep(1,n), gene_num_gezero = 0, bw.method = c("SJ","RoT")[1])
+  # aa2 <- scranN2(as.matrix(test_data), clusters = NULL)
+  # aa3 <- scnormN(as.matrix(test_data), conditions = rep(1,n), K = 5)
+  # aa4 <- sctrnN(as.matrix(test_data))
+  # aa5 <- list(NormalizedData=PsiNorm::PsiNorm(as.matrix(test_data)))
+  # aa6 <- bIbWNoRm(as.matrix(test_data), Clusters = rep(1,n), Method= "KernSmooth", MF= FALSE)
+  
+  ## balanced
+  Cond <- rep(c(1,2), times=c(n1,n2))
+  ## unbalanced
+  # Cond <- rep(c(1,2), times= c(1000,400))
+  aa6 <- bIbWNoRm(as.matrix(test_data), Clusters = Cond, Method= "KernSmooth", MF= FALSE)
+  aa0 <- naiveN(as.matrix(test_data), conditions = Cond)
+  aa1 <- LocASN(as.matrix(test_data), conditions = Cond, gene_num_gezero = 0, bw.method = c("SJ","RoT")[1])
+  aa2 <- scranN2(as.matrix(test_data), clusters = Cond)
+  # aa3 <- scnormN(as.matrix(test_data), conditions = Cond)
+  aa4 <- sctrnN(as.matrix(test_data))
+  aa5 <- list(NormalizedData=PsiNorm::PsiNorm(as.matrix(test_data)))
+  
+
+AFC1 <- AfterFC(dat0 = aa1$NormalizedData, true_data, n1, n2)
+AFC0 <- AfterFC(dat0 = aa0$NormalizedData, true_data, n1, n2)
+AFC2 <- AfterFC(dat0 = aa2$NormalizedData, true_data, n1, n2)
+# AFC3 <- AfterFC(dat0 = aa3$NormalizedData, true_data, n1, n2)
+AFC4 <- AfterFC(dat0 = aa4$NormalizedData, true_data, n1, n2)
+AFC5 <- AfterFC(dat0 = aa5$NormalizedData, true_data, n1, n2)
+AFC6 <- AfterFC(dat0 = aa6$NormalizedData, true_data, n1, n2)
+
+# RR <- cbind(true_fc=true_fc, AFC0=AFC0, AFC1=AFC1, AFC2=AFC2, AFC3=AFC3, AFC4=AFC4, AFC5=AFC5, AFC6=AFC6)
+RR <- cbind(true_fc=true_fc, AFC0=AFC0, AFC1=AFC1, AFC2=AFC2, AFC4=AFC4, AFC5=AFC5, AFC6=AFC6)
+#write.table(RR, file="../PBMC33K_A_(125_30)_1K1K_1LS_8_20DE_same2_addPsiNorm_K5_1000.txt")
+
+(mse0 <- sqrt(mean((AFC0 - true_fc)^2, na.rm=T)))
+(mse1 <- sqrt(mean((AFC1 - true_fc)^2, na.rm=T)))
+(mse2 <- sqrt(mean((AFC2 - true_fc)^2, na.rm=T)))
+# (mse3 <- sqrt(mean((AFC3 - true_fc)^2, na.rm=T)))
+(mse4 <- sqrt(mean((AFC4 - true_fc)^2, na.rm=T)))
+(mse5 <- sqrt(mean((AFC5 - true_fc)^2, na.rm=T)))
+(mse6 <- sqrt(mean((AFC6 - true_fc)^2, na.rm=T)))
+
+fc.lines <- function(AFC, col) {
+  nonna <- which(!is.na(true_fc) & (true_fc < 4 & true_fc > -5) )
+  R0.lo.in.ma <-  loess(AFC[nonna] ~ true_fc[nonna], control = loess.control(surface = "direct"), span = 1.2)
+  tt <- true_fc[nonna]
+  lo.in.ma <- predict(R0.lo.in.ma, data.frame(x=tt), se = TRUE)
+  tt.sort <- sort(tt, index.return=T)$ix
+  lines( tt[tt.sort], lo.in.ma$fit[tt.sort], col=col,lwd=5)
+}
+
+
+outdir <- file.path("reproducibility/output", paste0("PBMC_DE", de_fraction, "_n2_", n2))
+dir.create(outdir, recursive=TRUE, showWarnings=FALSE)
+write.table(RR, file.path(outdir,"fold_changes.tsv"), sep="\t", row.names=FALSE)
+png(file.path(outdir,"fold_changes.png"),
+    height = 2400, width = 3200, units="px", res=350)
+
+par(mfrow = c(1,1), mar = c(4.5,5,2,2))
+plot(c(-6,6),c(-6,6), typ="l", col="gray",
+     ylim=c(-6,4.6), xlim=c(-6,4.5),
+     ylab="Log2-fold-change estimate",
+     xlab="Expected log2-fold-change",
+     cex.lab = 2, cex.axis = 2, lwd=2)
+points(y=AFC2, x=true_fc, col=alpha("red",0.7), cex=0.7, pch=16)
+points(y=AFC0, x=true_fc, col=alpha("black",0.2), cex=0.7, pch=16)
+points(y=AFC1, x=true_fc, col=alpha("blue",0.8), cex=0.8, pch=16)
+# points(y=AFC3, x=true_fc, col=alpha("#00CC00",0.6), cex=0.7, pch=16)
+points(y=AFC4, x=true_fc, col=alpha("#B266FF",0.4), cex=0.6, pch=16)
+points(y=AFC5, x=true_fc, col=alpha("#FF8000",0.4), cex=0.6, pch=16)
+points(y=AFC6, x=true_fc, col=alpha("yellow",0.4), cex=0.6, pch=16)
+
+fc.lines(AFC2, col="red")
+fc.lines(AFC0, col="black")
+fc.lines(AFC1, col="blue")
+# fc.lines(AFC3, col="#00CC00")
+fc.lines(AFC4, col="#B266FF")
+fc.lines(AFC5, col="#FF8000")
+fc.lines(AFC6, col="yellow")
+
+legend("bottomright",
+       legend = c(paste("scKWARN (",round(mse1,3),")"),
+                  paste("RC (",round(mse0,3),")"),
+                  paste("scran (",round(mse2,3),")"),
+                  # paste("SCnorm (RMSE:", round(mse3,3),")"),
+                  paste("sctransform (",round(mse4,3),")"),
+                  paste("PsiNorm (",round(mse5,3),")"),
+                  paste("Pro (",round(mse6,3),")")),
+       col = c("blue", "black", "red",  "#B266FF", "#FF8000", "yellow"),
+       # col = c("blue", "black", "red", "#00CC00", "#B266FF", "#FF8000", "yellow"),
+       pch = 6, cex = 1, bty = "n")
+
+dev.off()
+
+
+
+
+
+
+deg0 <- mast(counts = aa0$NormalizedData, n0 = n1, n1 = n2)
+deg1 <- mast(counts = aa1$NormalizedData, n0 = n1, n1 = n2)
+deg2 <- mast(counts = aa2$NormalizedData, n0 = n1, n1 = n2)
+# deg3 <- mast(counts = aa3$NormalizedData, n0 = n1, n1 = n2)
+deg4 <- mast(counts = aa4$NormalizedData, n0 = n1, n1 = n2)
+deg5 <- mast(counts = aa5$NormalizedData, n0 = n1, n1 = n2)
+deg6 <- mast(counts = aa6$NormalizedData, n0 = n1, n1 = n2)
+# Corrected metric: original BH threshold and abs(logFC)>log2(1) filter.
+# No artificial endpoints. Missing p-values or logFC are non-calls.
+x <- seq(0, 1, 0.001)
+f1_curve <- function(deg) {
+  stopifnot(nrow(deg)==nrow(test_data), identical(as.character(deg$primerid), rownames(test_data)))
+  padj <- p.adjust(deg$pvalue, method="BH")
+  truth <- seq_len(nrow(deg)) %in% true_deg
+  eligible <- is.finite(padj) & is.finite(deg$logFC) & abs(deg$logFC)>0
+  vapply(x, function(u) {
+    called <- eligible & padj < u
+    tp <- sum(called & truth); fp <- sum(called & !truth); fn <- sum(!called & truth)
+    den <- 2*tp+fp+fn
+    if (den==0) 0 else 2*tp/den
+  }, numeric(1))
+}
+F10 <- f1_curve(deg0); F11 <- f1_curve(deg1); F12 <- f1_curve(deg2)
+F14 <- f1_curve(deg4); F15 <- f1_curve(deg5); F16 <- f1_curve(deg6)
+write.table(data.frame(FDR=x, RC=F10, scKWARN=F11, scran=F12,
+                       sctransform=F14, PsiNorm=F15, Pro=F16),
+            file.path(outdir,"F1_corrected.tsv"), sep="\t", row.names=FALSE)
+
+png(file.path(outdir,"F1_corrected.png"),
+    height = 2400, width = 3200, units="px", res=350)
+
+par(mfrow = c(1,1), mar = c(4.5,5,2,2))
+plot(x, F11, xlab = "FDR", ylab = "F1 score", col = "blue",
+     type = "l", xlim = c(0,.1), ylim = c(0,1), cex.lab = 2, cex.axis = 2, lwd = 3)
+points(x, F10, col = "black", type = "l", lwd = 3)
+points(x, F12, col = "red", type = "l", lwd = 3)
+# points(x, F13, col = "#00CC00", type = "l", lwd = 3)
+points(x, F14, col = "#B266FF", type = "l", lwd = 3)
+points(x, F15, col = "#FF8000", type = "l", lwd = 3)
+points(x, F16, col = "yellow", type = "l", lwd = 3)
+dev.off()
+
+
+
+
+
+
+writeLines(capture.output(sessionInfo()), file.path(outdir,"sessionInfo.txt"))

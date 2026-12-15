@@ -1,74 +1,46 @@
-# bIbW
+# bIbW: PLS-based normalization of single-cell RNA-seq data
 
-**bIbW**: *Between- and Within-sample Normalization for Single-cell RNA-seq Data Using Partial Least Squares and Adaptive Fuzzy Weights*
+Research implementation for **Normalization of single-cell RNA-seq data using partial least squares and adaptive fuzzy weighting**.
 
-This R package provides a normalization method for single-cell RNA-seq data that reduces variation across cells and conditions using partial least squares (PLS) regression and adaptive fuzzy weighting.
+## Status
 
----
+This release candidate restores the historical `NormWithPLS/NewCor` PLS implementation. It is distinct from the previous PCA implementation on the public main branch. Lower and upper midquantile confidence bounds are jointly modeled with one PLS component. The algorithm uses gene-specific Gaussian weights, separate mean log-ratio estimates, and sums the two median-centered exponentiated factors. Grouped normalization retains the historical reference adjustment.
 
-## 📦 Installation
+The package was successfully installed and smoke-tested with R 4.6.0 on Ubuntu 24.04.4 LTS. Single-group and multiple-group normalization passed. All 300 archived simulation replicates were verified. Full experimental reruns remain unverified.
 
-You can install the development version of `bIbW` from GitHub:
+## Installation and validation
+
+From the repository root, with R and an Rcpp-compatible C++ toolchain:
+
+```sh
+Rscript reproducibility/scripts/install_dependencies.R
+R CMD INSTALL .
+Rscript tests-local/smoke_test.R
+```
+
+The dependency script installs currently compatible packages; it is not the original historical environment. If a dependency is unavailable, resolve its compatible version before running. Record `sessionInfo()` and generate a lockfile only in the tested environment.
+
+## Usage
 
 ```r
-# install.packages("devtools")
-devtools::install_github("vikkyak/bIbW")
-
-
-🛠️ Usage
-
 library(bIbW)
+set.seed(12345)
+G <- 2000; n <- 600
+mu <- rgamma(G, shape=2, rate=2)
+X <- sapply(seq_len(n), function(j) rnbinom(G, size=0.1, mu=mu))
+rownames(X) <- paste0("g_", seq_len(G))
+colnames(X) <- paste0("c_", seq_len(n))
+fit <- bIbWNoRm(X, Clusters=rep(1,n), Method="KernSmooth", MF=FALSE)
+fit$NormalizedData
+fit$ScaleFactors
+```
 
-# Simulate data
-set.seed(123)
-G <- 1000; n <- 300
-mu <- rgamma(G, shape = 2, rate = 2)
-NB_cell <- function(j) rnbinom(G, size = 0.1, mu = mu)
-SimulatedData <- sapply(1:n, NB_cell)
+For multiple groups, supply labels in cell order. Use named genes and cells, sufficient nonzero expression, and valid positive bandwidths and correlation multipliers. Legacy `Scaling` and `MF=TRUE` paths are not validated for the paper; use `Scaling=NULL, MF=FALSE`. See `?bIbWNoRm`.
 
-# Run normalization
-Clusters <- rep(1:2, each = 150)
-Result <- bIbWNoRm(Data = SimulatedData, Clusters = Clusters, Method = "KernSmooth")
+## Reproduction
 
-📖 Documentation
+See [reproducibility/README.md](reproducibility/README.md) for original files, simulation mapping, real-data inputs, corrections, and remaining blockers.
 
-Run ?bIbWNoRm in R after installing to access the full documentation.
+## License
 
- Author
-Vikas Singh
-Email: vikkysingh07@gmail.com
-
-License
-This package is distributed under the MIT license.
-
-## 📦 Real data and simulated datasets
-"The codes for the real and simulated datasets are located in the results folder."
----
-
-### 🔹 3. Add, commit, and push
-
-```bash
-git add README.md
-git commit -m "Add README.md to describe the package"
-git push origin main
-
-
-## 📊 Method Overview
-
-![Method Diagram](Images/Method.png)
-
-
-
-
-
-
-
-
-
-=======
-Normalization of Single-cell RNA-seq Data Using PLS and Adaptive Fuzzy Weights
-
-## 🧬 Method Overview
-
-![Method Diagram](Images/Method.png)
->>>>>>> 2500f96 (Add README.md and method figure)
+The candidate retains the GPL (>= 2) declaration in the current public DESCRIPTION. The previous repository README mentioned MIT; the maintainers should resolve that discrepancy before publishing. Third-party datasets and reference gene lists retain their original terms.

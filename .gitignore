@@ -1,0 +1,10 @@
+reproducibility/data/
+reproducibility/output/
+*.Rhistory
+*.RData
+.Rproj.user/
+*.o
+*.so
+*.dll
+.Rcheck/
+*.tar.gz

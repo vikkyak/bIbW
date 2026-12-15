@@ -1,0 +1,5 @@
+^reproducibility$
+^tests-local$
+^README\.md$
+^CHANGELOG\.md$
+^\.gitignore$
