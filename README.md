@@ -2,11 +2,13 @@
 
 Research implementation for **Normalization of single-cell RNA-seq data using partial least squares and adaptive fuzzy weighting**.
 
-## Status
+## Overview
 
-This release candidate restores the historical `NormWithPLS/NewCor` PLS implementation. It is distinct from the previous PCA implementation on the public main branch. Lower and upper midquantile confidence bounds are jointly modeled with one PLS component. The algorithm uses gene-specific Gaussian weights, separate mean log-ratio estimates, and sums the two median-centered exponentiated factors. Grouped normalization retains the historical reference adjustment.
+bIbW is an R package for single-cell RNA-seq normalization using partial least squares (PLS) and adaptive Gaussian fuzzy weighting. The method jointly models lower and upper midquantile confidence bounds to estimate cell-specific normalization factors, with reference-based adjustment across cell populations.
 
-The package was successfully installed and smoke-tested with R 4.6.0 on Ubuntu 24.04.4 LTS. Single-group and multiple-group normalization passed. All 300 archived simulation replicates were verified. Full experimental reruns remain unverified.
+## Validation and Reproducibility
+
+The repository provides source code, benchmark scripts, numerical results, and reproducibility instructions. Package installation, single-group and multiple-group normalization, and simulation plot generation from 300 saved replicates were validated using R 4.6.0 on Ubuntu 24.04.4 LTS.
 
 ## Installation and validation
 
